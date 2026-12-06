@@ -153,6 +153,7 @@ export default function AppNav({ user }) {
                 <NavItem to="/add" label="Add Expense" navLinkClass={navLinkClass} close={() => setOpen(false)} />
                 <NavItem to="/budget" label="Budget" navLinkClass={navLinkClass} close={() => setOpen(false)} />
                 <NavItem to="/reports" label="Reports" navLinkClass={navLinkClass} close={() => setOpen(false)} />
+                <NavItem to="/kpis" label="KPIs" navLinkClass={navLinkClass} close={() => setOpen(false)} />
                 <NavItem to="/categories" label="Categories" navLinkClass={navLinkClass} close={() => setOpen(false)} />
                 <NavItem to="/settings" label="Settings" navLinkClass={navLinkClass} close={() => setOpen(false)} />
               </nav>

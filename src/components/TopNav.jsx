@@ -16,12 +16,13 @@ export default function TopNav({ user }) {
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav className="hidden md:flex ml-8 items-center gap-6 text-sm font-medium text-slate-600">
+        <nav className="hidden md:flex ml-4 lg:ml-8 items-center gap-3 lg:gap-6 text-sm font-medium text-slate-600">
           <Link to="/" className="hover:text-teal-600">Dashboard</Link>
           <Link to="/add" className="hover:text-teal-600">Add</Link>
           <Link to="/expenses" className="hover:text-teal-600">Expenses</Link>
           <Link to="/budget" className="hover:text-teal-600">Budget</Link>   {/* ← added */}
           <Link to="/reports" className="hover:text-teal-600">Reports</Link>
+          <Link to="/kpis" className="hover:text-teal-600">KPIs</Link>
           <Link to="/categories" className="hover:text-teal-600">Categories</Link>
           <Link to="/settings" className="hover:text-teal-600">Settings</Link>
         </nav>

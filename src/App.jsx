@@ -8,6 +8,7 @@ import Expenses from "./pages/Expenses";
 import AddExpense from "./pages/AddExpense";
 import Budget from "./pages/Budget";
 import Reports from "./pages/Reports";
+import Kpis from "./pages/Kpis";
 import Settings from "./pages/Settings";
 import Categories from "./pages/Categories";
 import EditExpense from "./pages/EditExpense";
@@ -94,6 +95,7 @@ export default function App() {
             <Route path="/add" element={<AddExpense user={session.user} />} />
             <Route path="/budget" element={<Budget user={session.user} />} />
             <Route path="/reports" element={<Reports user={session.user} />} />
+            <Route path="/kpis" element={<Kpis user={session.user} />} />
             <Route path="/settings" element={<Settings user={session.user} />} />
             <Route path="/categories" element={<Categories user={session.user} />} />
             <Route path="/edit/:id" element={<EditExpense user={session.user} />} />
