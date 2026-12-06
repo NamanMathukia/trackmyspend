@@ -5,6 +5,7 @@ import Card from "../components/ui/Card";
 import SectionTitle from "../components/ui/SectionTitle";
 import useCurrency from "../hooks/useCurrency";
 import { readViewPreferences } from "../viewPreferences";
+import { dateKey, expenseLink, monthRange } from "../expenseTools";
 
 const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const percentFormat = new Intl.NumberFormat(undefined, {
@@ -16,13 +17,6 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   day: "numeric",
   timeZone: "UTC",
 });
-
-function dateKey(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 function getPeriods(month, today) {
   const [year, monthNumber] = month.split("-").map(Number);
@@ -111,11 +105,15 @@ function MetricGroup({ title, metrics }) {
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">{title}</h2>
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {metrics.map(([label, value, detail]) => (
+        {metrics.map(([label, value, detail, link]) => (
           <Card key={label} className="min-w-0">
             <dt className="text-sm text-slate-500 dark:text-slate-400">{label}</dt>
             <dd className="mt-1 break-words text-xl font-semibold tabular-nums">{value}</dd>
             {detail && <dd className="mt-1 break-words text-xs text-slate-500 dark:text-slate-400">{detail}</dd>}
+            {link && <dd className="mt-2 text-xs">
+              <Link to={link} aria-label={`View expenses for ${label.toLowerCase()}`}
+                className="font-medium text-teal-600 underline">View expenses</Link>
+            </dd>}
           </Card>
         ))}
       </dl>
@@ -170,6 +168,8 @@ export default function Kpis({ user }) {
   const money = (value) => `${currency} ${numberFormat.format(value)}`;
   const budget = Number(active?.budget.data?.monthly_budget ?? 0);
   const comparison = isCurrentMonth ? "Same period last month" : "Previous month";
+  const period = monthRange(month);
+  if (isCurrentMonth) period.to = today;
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
@@ -195,8 +195,8 @@ export default function Kpis({ user }) {
       {summary && (
         <>
           <MetricGroup title="Spending" metrics={[
-            ["Total spent", money(summary.total)],
-            [comparison, money(summary.previousTotal)],
+            ["Total spent", money(summary.total), null, expenseLink(period)],
+            [comparison, money(summary.previousTotal), null, expenseLink({ from: previousMonth, to: previousEnd })],
             ["Change in spending", money(summary.total - summary.previousTotal),
               summary.previousTotal > 0
                 ? `${percentFormat.format((summary.total - summary.previousTotal) / summary.previousTotal)} vs. prior period`
@@ -225,9 +225,12 @@ export default function Kpis({ user }) {
             ["Largest expense", summary.largest ? money(summary.largest.amount) : "—", summary.largest?.category],
             ["Categories used", numberFormat.format(summary.categoryCount)],
             ["Top spending category", summary.topCategory?.[0] ?? "—",
-              summary.topCategory ? money(summary.topCategory[1]) : null],
+              summary.topCategory ? money(summary.topCategory[1]) : null,
+              summary.topCategory && summary.topCategory[0] !== "Uncategorized"
+                ? expenseLink({ ...period, category: summary.topCategory[0] }) : null],
             ["Highest spending day", summary.highestDay ? money(summary.highestDay[1]) : "—",
-              summary.highestDay ? dateFormat.format(new Date(summary.highestDay[0])) : null],
+              summary.highestDay ? dateFormat.format(new Date(summary.highestDay[0])) : null,
+              summary.highestDay ? expenseLink({ from: summary.highestDay[0], to: summary.highestDay[0] }) : null],
           ]} />
         </>
       )}

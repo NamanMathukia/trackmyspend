@@ -5,6 +5,7 @@ import Card from "../components/ui/Card";
 import SectionTitle from "../components/ui/SectionTitle";
 import FadeIn from "../components/ui/FadeIn";
 import ExpenseExport from "../components/ExpenseExport";
+import RecurringExpenses from "../components/RecurringExpenses";
 import { readViewPreferences, REPORT_CHARTS, saveViewPreferences } from "../viewPreferences";
 
 export default function Settings({ user }) {
@@ -16,6 +17,7 @@ export default function Settings({ user }) {
   const [viewError, setViewError] = useState("");
   const [categories, setCategories] = useState(null);
   const [categoryError, setCategoryError] = useState(false);
+  const [showRecurring, setShowRecurring] = useState(false);
   const userId = user.id;
 
   /* ================= LOAD ================= */
@@ -268,6 +270,13 @@ export default function Settings({ user }) {
       {viewError && <p role="alert" className="text-sm text-red-600">{viewError}</p>}
 
       <ExpenseExport userId={userId} />
+
+      <Card>
+        <details onToggle={(event) => setShowRecurring(event.currentTarget.open)}>
+          <summary className="cursor-pointer font-semibold">Recurring expenses</summary>
+          {showRecurring && <RecurringExpenses userId={userId} currency={currency} />}
+        </details>
+      </Card>
 
       {/* === About === */}
       <FadeIn delay={0.2}>

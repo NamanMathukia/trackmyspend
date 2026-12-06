@@ -6,12 +6,15 @@ import Card from "../components/ui/Card";
 import SectionTitle from "../components/ui/SectionTitle";
 import FadeIn from "../components/ui/FadeIn";
 import useCurrency from "../hooks/useCurrency";
+import CategoryBudgets from "../components/CategoryBudgets";
 
 export default function Budget({ user, onBudgetSet }) {
   const [budget, setBudget] = useState("");
   const [savedBudgetId, setSavedBudgetId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showToast, setShowToast] = useState(false);
+  const [showCategoryBudgets, setShowCategoryBudgets] = useState(false);
+  const userId = user.id;
 
   const navigate = useNavigate();
   const currency = useCurrency(user);
@@ -19,21 +22,23 @@ export default function Budget({ user, onBudgetSet }) {
   const isFirstTime = !savedBudgetId;
 
   useEffect(() => {
-    if (user) loadBudget();
-  }, [user]);
+    const controller = new AbortController();
+    async function loadBudget() {
+      const { data } = await supabase
+        .from("budgets")
+        .select("*")
+        .eq("user_id", userId)
+        .abortSignal(controller.signal)
+        .maybeSingle();
 
-  async function loadBudget() {
-    const { data } = await supabase
-      .from("budgets")
-      .select("*")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (data) {
-      setBudget(data.monthly_budget.toString());
-      setSavedBudgetId(data.id);
+      if (data && !controller.signal.aborted) {
+        setBudget(data.monthly_budget.toString());
+        setSavedBudgetId(data.id);
+      }
     }
-  }
+    loadBudget();
+    return () => controller.abort();
+  }, [userId]);
 
   async function handleSave() {
     if (!budget || !user) return;
@@ -93,6 +98,15 @@ export default function Budget({ user, onBudgetSet }) {
           </div>
         </Card>
       </FadeIn>
+
+      {!onBudgetSet && (
+        <Card>
+          <details onToggle={(event) => setShowCategoryBudgets(event.currentTarget.open)}>
+            <summary className="cursor-pointer font-semibold">Category budgets</summary>
+            {showCategoryBudgets && <CategoryBudgets userId={userId} currency={currency} />}
+          </details>
+        </Card>
+      )}
 
       {/* Input Section */}
       <FadeIn delay={0.1}>

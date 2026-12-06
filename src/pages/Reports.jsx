@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../supabase";
 
 import Card from "../components/ui/Card";
@@ -6,6 +7,7 @@ import SectionTitle from "../components/ui/SectionTitle";
 import FadeIn from "../components/ui/FadeIn";
 import useCurrency from "../hooks/useCurrency";
 import { readViewPreferences, REPORT_CHARTS } from "../viewPreferences";
+import { expenseLink, monthRange } from "../expenseTools";
 
 import {
   PieChart,
@@ -70,6 +72,7 @@ export default function Reports({ user }) {
   const [month, setMonth] = useState("");
   const userId = user?.id;
   const currency = useCurrency(user);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!userId) return;
@@ -158,6 +161,7 @@ export default function Reports({ user }) {
 
       return weekdays.map((day) => ({
         date: weekdayFormatter.format(day),
+        weekday: day.getUTCDay(),
         amount: totals.get(day.getUTCDay()) ?? 0,
       }));
     }
@@ -175,9 +179,26 @@ export default function Reports({ user }) {
 
     return Array.from(monthlyValues, ([date, value]) => ({
       date: monthFormatter.format(new Date(`${date}-01T00:00:00Z`)),
+      month: date,
       amount: chart === "monthlyAverage" ? value / monthlyCounts.get(date) : value,
     }));
   }, [allCategories, chart, expenses, isCountChart, selectedMonth, usesMonthPicker]);
+
+  function pointLink(point) {
+    if (isCategoryChart) return expenseLink({
+      category: point.name,
+      ...(usesMonthPicker && monthRange(selectedMonth)),
+    });
+    if (chart === "weekday") return expenseLink({ weekday: point.weekday });
+    if (chart === "cumulative") return expenseLink({ from: `${selectedMonth}-01`, to: point.date });
+    if (chart === "daily") return expenseLink({ from: point.date, to: point.date });
+    return expenseLink(monthRange(point.month));
+  }
+
+  function openPoint(index) {
+    const point = chartData[index];
+    if (point) navigate(pointLink(point));
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
@@ -250,6 +271,8 @@ export default function Reports({ user }) {
                       innerRadius={60}
                       outerRadius={95}
                       paddingAngle={2}
+                      onClick={(_, index) => openPoint(index)}
+                      className="cursor-pointer"
                     >
                       {chartData.map(({ name }, i) => (
                         <Cell
@@ -266,13 +289,13 @@ export default function Reports({ user }) {
               {/* Legend */}
               <div className="mt-2 flex flex-wrap justify-center gap-3 text-xs text-slate-600">
                 {chartData.map((c, i) => (
-                  <span key={c.name} className="flex items-center gap-1">
+                  <Link key={c.name} to={pointLink(c)} className="flex items-center gap-1 underline-offset-2 hover:underline">
                     <span
                       className="w-2 h-2 rounded-full"
                       style={{ backgroundColor: COLORS[i % COLORS.length] }}
                     />
                     {c.name}
-                  </span>
+                  </Link>
                 ))}
               </div>
             </>
@@ -284,14 +307,15 @@ export default function Reports({ user }) {
                   <XAxis dataKey="date" tick={{ fontSize: 12 }} minTickGap={12} />
                   <YAxis tick={{ fontSize: 12 }} allowDecimals={!isCountChart} />
                   <Tooltip formatter={formatValue} />
-                  <Bar dataKey="amount" name={isCountChart ? "Expenses" : "Amount"} fill="#14b8a6" />
+                  <Bar dataKey="amount" name={isCountChart ? "Expenses" : "Amount"} fill="#14b8a6"
+                    className="cursor-pointer" onClick={(_, index) => openPoint(index)} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : (
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
+                <LineChart data={chartData} onClick={(state) => openPoint(state?.activeTooltipIndex)}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="date" hide={chart === "daily"} tickFormatter={(date) => date.slice(-2)} />
                   <YAxis tick={{ fontSize: 12 }} />
@@ -303,10 +327,21 @@ export default function Reports({ user }) {
                     stroke="#14b8a6"
                     strokeWidth={3}
                     dot={chart === "daily" ? { r: 4 } : false}
+                    activeDot={{ cursor: "pointer" }}
                   />
                 </LineChart>
               </ResponsiveContainer>
             </div>
+          )}
+          {!isCategoryChart && chartData.length > 0 && (
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer font-medium text-teal-600">View underlying expenses</summary>
+              <ul className="mt-2 flex max-h-32 flex-wrap gap-x-4 gap-y-2 overflow-auto">
+                {chartData.map((point) => (
+                  <li key={point.date}><Link to={pointLink(point)} className="underline">{point.date}</Link></li>
+                ))}
+              </ul>
+            </details>
           )}
         </Card>
       </FadeIn>

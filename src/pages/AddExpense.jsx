@@ -12,6 +12,7 @@ export default function AddExpense({ user }) {
 
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
+  const [note, setNote] = useState("");
   const [date, setDate] = useState(
     new Date().toLocaleDateString("en-CA")
   );
@@ -74,6 +75,7 @@ export default function AddExpense({ user }) {
       amount: Number(amount),
       category,
       date,
+      ...(note.trim() && { note: note.trim() }),
     });
 
     if (error) {
@@ -152,6 +154,13 @@ export default function AddExpense({ user }) {
               onChange={(e) => setDate(e.target.value)}
               required
             />
+
+            <details>
+              <summary className="cursor-pointer text-sm text-teal-600">Add a note</summary>
+              <textarea aria-label="Expense note" maxLength={500} value={note}
+                onChange={(event) => setNote(event.target.value)}
+                className="mt-2 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-700" />
+            </details>
 
             {/* Submit */}
             <button

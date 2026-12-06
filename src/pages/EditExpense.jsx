@@ -14,53 +14,64 @@ export default function EditExpense({ user }) {
   const [category, setCategory] = useState("");
   const [date, setDate] = useState("");
   const [categories, setCategories] = useState([]);
+  const [note, setNote] = useState("");
+  const [originalNote, setOriginalNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const userId = user.id;
   const selectedCategory = categories.some((c) => c.name === category)
     ? category
     : "";
 
   useEffect(() => {
-    if (user) {
-      loadExpense();
-      loadCategories();
-    }
-  }, [user]);
-
-  async function loadExpense() {
-    const { data } = await supabase
-      .from("expenses")
-      .select()
-      .eq("id", id)
-      .single();
-
-    if (data) {
-      setAmount(data.amount);
-      setCategory(data.category);
-      setDate(data.date);
-    }
-  }
-
-  async function loadCategories() {
-    const { data } = await supabase
-      .from("categories")
-      .select("name")
-      .eq("user_id", user.id)
-      .is("deleted_at", null);
-
-    setCategories(data || []);
-  }
+    const controller = new AbortController();
+    const { signal } = controller;
+    Promise.all([
+      supabase.from("expenses").select().eq("id", id).eq("user_id", userId)
+        .is("deleted_at", null).abortSignal(signal).single(),
+      supabase.from("categories").select("name").eq("user_id", userId)
+        .is("deleted_at", null).abortSignal(signal),
+    ]).then(([expense, activeCategories]) => {
+      if (signal.aborted) return;
+      if (expense.error || activeCategories.error) {
+        setError("Couldn’t load the expense or its categories.");
+        return;
+      }
+      setAmount(expense.data.amount);
+      setCategory(expense.data.category);
+      setDate(expense.data.date);
+      setNote(expense.data.note ?? "");
+      setOriginalNote(expense.data.note ?? "");
+      setCategories(activeCategories.data);
+    });
+    return () => controller.abort();
+  }, [id, userId]);
 
   async function updateExpense(e) {
     e.preventDefault();
 
-    await supabase
+    if (saving || !selectedCategory) return;
+    setSaving(true);
+    setError("");
+    const { data, error } = await supabase
       .from("expenses")
       .update({
         amount: Number(amount),
         category,
         date,
+        ...(note.trim() !== originalNote && { note: note.trim() || null }),
       })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("user_id", userId)
+      .is("deleted_at", null)
+      .select("id")
+      .maybeSingle();
 
+    setSaving(false);
+    if (error || !data) {
+      setError("Couldn’t save the expense. Please try again.");
+      return;
+    }
     navigate("/expenses");
   }
 
@@ -109,11 +120,20 @@ export default function EditExpense({ user }) {
               required
             />
 
+            <details open={originalNote ? true : undefined}>
+              <summary className="cursor-pointer text-sm text-teal-600">Expense note</summary>
+              <textarea aria-label="Expense note" maxLength={500} value={note}
+                onChange={(event) => setNote(event.target.value)}
+                className="mt-2 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-700" />
+            </details>
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+
             {/* Submit */}
             <button
               className="btn primary"
+              disabled={saving}
             >
-              Update Expense
+              {saving ? "Saving…" : "Update Expense"}
             </button>
 
           </form>
