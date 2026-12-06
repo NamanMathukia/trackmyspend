@@ -11,6 +11,7 @@ export default function RecurringExpenses({ userId, currency }) {
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const today = dateKey(new Date());
 
   useEffect(() => {
@@ -26,7 +27,12 @@ export default function RecurringExpenses({ userId, currency }) {
       if (!cancelled) setData({ error: true });
     });
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [loadAttempt, userId]);
+
+  function reloadSchedules() {
+    setData(null);
+    setLoadAttempt((attempt) => attempt + 1);
+  }
 
   function updateList(id, item) {
     setData((previous) => {
@@ -45,24 +51,29 @@ export default function RecurringExpenses({ userId, currency }) {
     setBusy(true);
     setMessage("");
 
-    const previous = data.schedules.find(({ id }) => id === form.id);
     const payload = {
       user_id: userId,
       label,
       category_id: form.category_id,
       amount,
       next_due: form.next_due,
-      billing_day: previous?.next_due === form.next_due ? previous.billing_day : Number(form.next_due.slice(-2)),
+      billing_day: form.originalDue === form.next_due ? form.billing_day : Number(form.next_due.slice(-2)),
     };
     const table = supabase.from("recurring_expenses");
-    const request = previous
-      ? table.update(payload).eq("id", previous.id).eq("user_id", userId).eq("next_due", previous.next_due)
+    const request = form.id
+      ? table.update(payload).eq("id", form.id).eq("user_id", userId).eq("next_due", form.originalDue)
       : table.insert(payload);
     const { data: saved, error } = await request.select("id,label,category_id,amount,next_due,billing_day").maybeSingle();
-    if (error || !saved) setMessage("Couldn’t save this schedule. Reopen recurring expenses and try again.");
-    else {
+    if (error) {
+      setMessage("Couldn’t save this schedule. Please try again.");
+    } else if (!saved) {
+      setForm(null);
+      setMessage("This schedule changed. Review the latest schedule before editing again.");
+      reloadSchedules();
+    } else {
       updateList(saved.id, saved);
       setForm(null);
+      setMessage("Recurring expense saved.");
     }
     setBusy(false);
   }
@@ -76,6 +87,7 @@ export default function RecurringExpenses({ userId, currency }) {
     });
     if (error || !nextDue) {
       setMessage(error?.code === "P0001" ? error.message : "Couldn’t confirm the payment. Check Expenses before retrying.");
+      reloadSchedules();
     } else {
       updateList(item.id, { ...item, next_due: nextDue });
       setMessage(`${item.label} recorded for today.`);
@@ -97,7 +109,12 @@ export default function RecurringExpenses({ userId, currency }) {
   }
 
   if (!data) return <p role="status" className="mt-3 text-sm">Loading recurring expenses…</p>;
-  if (data.error) return <p role="alert" className="mt-3 text-sm text-red-600">Recurring expenses are currently unavailable.</p>;
+  if (data.error) return (
+    <div className="mt-3 space-y-2 text-sm">
+      <p role="alert" className="text-red-600">Couldn’t load recurring expenses.</p>
+      <button type="button" className="font-medium text-teal-600 underline" onClick={reloadSchedules}>Retry</button>
+    </div>
+  );
 
   const categories = new Map(data.categories.map(({ id, name }) => [String(id), name]));
 
@@ -115,7 +132,12 @@ export default function RecurringExpenses({ userId, currency }) {
             {item.next_due <= today && <button type="button" className="font-medium text-teal-600" disabled={busy || !categories.has(item.category_id)}
               onClick={() => recordPayment(item)}>Record payment today</button>}
             <button type="button" className="text-teal-600" disabled={busy}
-              onClick={() => setForm({ ...item, amount: String(item.amount), category_id: categories.has(item.category_id) ? item.category_id : "" })}>Edit</button>
+              onClick={() => setForm({
+                ...item,
+                originalDue: item.next_due,
+                amount: String(item.amount),
+                category_id: categories.has(item.category_id) ? item.category_id : "",
+              })}>Edit</button>
             <button type="button" className="text-red-600" disabled={busy} onClick={() => removeSchedule(item)}>Remove</button>
           </div>
         </div>

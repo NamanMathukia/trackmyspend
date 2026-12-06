@@ -8,6 +8,7 @@ export default function CategoryBudgets({ userId, currency }) {
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const month = dateKey(new Date()).slice(0, 7);
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export default function CategoryBudgets({ userId, currency }) {
       if (!cancelled) setData({ error: true });
     });
     return () => { cancelled = true; };
-  }, [month, userId]);
+  }, [loadAttempt, month, userId]);
 
   async function saveLimit(event) {
     event.preventDefault();
@@ -46,6 +47,7 @@ export default function CategoryBudgets({ userId, currency }) {
       }));
       setCategoryId("");
       setAmount("");
+      setMessage("Category budget saved.");
     }
     setBusy(false);
   }
@@ -56,12 +58,27 @@ export default function CategoryBudgets({ userId, currency }) {
     setMessage("");
     const { error } = await supabase.from("category_budgets").delete().eq("user_id", userId).eq("category_id", id);
     if (error) setMessage("Couldn’t remove the category budget.");
-    else setData((previous) => ({ ...previous, limits: previous.limits.filter((item) => item.category_id !== id) }));
+    else {
+      setData((previous) => ({ ...previous, limits: previous.limits.filter((item) => item.category_id !== id) }));
+      if (categoryId === id) {
+        setCategoryId("");
+        setAmount("");
+      }
+      setMessage("Category budget removed.");
+    }
     setBusy(false);
   }
 
   if (!data) return <p role="status" className="mt-3 text-sm">Loading category budgets…</p>;
-  if (data.error) return <p role="alert" className="mt-3 text-sm text-red-600">Category budgets are currently unavailable.</p>;
+  if (data.error) return (
+    <div className="mt-3 space-y-2 text-sm">
+      <p role="alert" className="text-red-600">Couldn’t load category budgets.</p>
+      <button type="button" className="font-medium text-teal-600 underline" onClick={() => {
+        setData(null);
+        setLoadAttempt((attempt) => attempt + 1);
+      }}>Retry</button>
+    </div>
+  );
 
   const categories = new Map(data.categories.map(({ id, name }) => [String(id), name]));
   const money = (value) => `${currency} ${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
@@ -75,7 +92,7 @@ export default function CategoryBudgets({ userId, currency }) {
         return (
           <div key={id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 text-sm">
             <div>
-              <p className="font-medium">{category ?? "Unavailable category"}</p>
+              <p className="font-medium">{category ?? "Deleted category"}</p>
               <p>{category ? `${money(spent)} spent of ${money(limit)}` : `Limit ${money(limit)}`}</p>
               {category && <p className={spent > limit ? "text-red-600" : "text-slate-500"}>
                 {spent > limit ? `${money(spent - limit)} over` : `${money(limit - spent)} remaining`}
@@ -112,7 +129,7 @@ export default function CategoryBudgets({ userId, currency }) {
           <button type="submit" className="btn primary" disabled={busy}>Save category budget</button>
         </form>
       ) : <p className="text-sm">Add a category before setting a limit.</p>}
-      {message && <p role="alert" className="text-sm text-red-600">{message}</p>}
+      {message && <p role="status" className="text-sm">{message}</p>}
     </div>
   );
 }

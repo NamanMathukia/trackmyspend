@@ -58,6 +58,10 @@ npm run build
 
 ## 🗄 Supabase Database Tables
 
+For an environment with the core tables below, apply the category deletion guard and optional expense tools SQL migrations in [supabase/migrations](supabase/migrations), in filename order. If the SQL was already run in the Supabase dashboard, reconcile the migration history before running it through the CLI.
+
+The optional tools migration adds expense notes, account-scoped category budgets, and monthly recurring expenses. Recording a recurring payment adds an expense and advances the due date in a single database transaction.
+
 expenses  
 - id (uuid, primary key)  
 - user_id (uuid)  
