@@ -18,7 +18,7 @@ export default function MobileNav() {
     }`;
 
   return (
-    <div className="sm:hidden fixed bottom-0 inset-x-0 bg-white border-t">
+    <div className="sm:hidden fixed bottom-0 inset-x-0 bg-white dark:bg-slate-900 border-t border-slate-200">
       <div className="flex justify-around py-2">
 
         <Link to="/" className={linkClass("/")}>

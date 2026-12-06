@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { supabase } from "../supabase";
+import { useState } from "react";
+import { Moon, Sun } from "lucide-react";
 
 import Card from "../components/ui/Card";
 import SectionTitle from "../components/ui/SectionTitle";
@@ -8,39 +8,12 @@ import ExpenseExport from "../components/ExpenseExport";
 import RecurringExpenses from "../components/RecurringExpenses";
 import { readViewPreferences, REPORT_CHARTS, saveViewPreferences } from "../viewPreferences";
 
-export default function Settings({ user }) {
-  const [currency, setCurrency] = useState("₹");
-  const [darkMode, setDarkMode] = useState(false);
-  const [prefId, setPrefId] = useState(null);
-  const [loading, setLoading] = useState(false);
+export default function Settings({ user, preferences }) {
+  const { currency, darkMode, changeDarkMode, saving, error: appearanceError } = preferences;
   const [viewPreferences, setViewPreferences] = useState(() => readViewPreferences(user.id));
   const [viewError, setViewError] = useState("");
   const [showRecurring, setShowRecurring] = useState(false);
   const userId = user.id;
-
-  /* ================= LOAD ================= */
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-
-    async function loadPreferences() {
-      const { data, error } = await supabase
-        .from("user_preferences")
-        .select("*")
-        .eq("user_id", userId)
-        .abortSignal(signal)
-        .maybeSingle();
-
-      if (signal.aborted || error) return;
-      setCurrency(data?.currency || "₹");
-      setDarkMode(!!data?.dark_mode);
-      setPrefId(data?.id ?? null);
-      document.documentElement.classList.toggle("dark", !!data?.dark_mode);
-    }
-
-    loadPreferences();
-    return () => controller.abort();
-  }, [userId]);
 
   function updateViewPreferences(changes) {
     const next = { ...viewPreferences, ...changes };
@@ -51,47 +24,6 @@ export default function Settings({ user }) {
     } catch {
       setViewError("Couldn’t save preferences in this browser.");
     }
-  }
-
-  /* ================= SAVE ================= */
-  async function savePreferences(updated) {
-    if (!user) return;
-    setLoading(true);
-
-    const payload = {
-      currency: updated.currency ?? currency,
-      dark_mode: updated.dark_mode ?? darkMode,
-    };
-
-    if (prefId) {
-      await supabase
-        .from("user_preferences")
-        .update(payload)
-        .eq("id", prefId);
-    } else {
-      const { data } = await supabase
-        .from("user_preferences")
-        .insert({
-          user_id: user.id,
-          ...payload,
-        })
-        .select()
-        .single();
-
-      if (data) setPrefId(data.id);
-    }
-
-    // local state updates
-    if (updated.currency !== undefined) {
-      setCurrency(updated.currency);
-    }
-
-    if (updated.dark_mode !== undefined) {
-      setDarkMode(updated.dark_mode);
-      document.documentElement.classList.toggle("dark", updated.dark_mode);
-    }
-
-    setLoading(false);
   }
 
   /* ================= UI ================= */
@@ -115,61 +47,27 @@ export default function Settings({ user }) {
       {/* === Preferences === */}
       <FadeIn delay={0.1}>
         <Card>
-          <h2 className="font-semibold mb-4">Preferences</h2>
-
-          {/* Currency */}
-          {/* <div className="flex justify-between items-center text-sm mb-5">
-            <label className="text-slate-600 dark:text-slate-400">
-              Default Currency
-            </label>
-
-            <select
-              value={currency}
-              onChange={(e) =>
-                savePreferences({ currency: e.target.value })
-              }
-              className="rounded-lg px-2 py-1 bg-transparent border"
-            >
-              <option value="₹">₹ Rupee</option>
-              <option value="$">$ Dollar</option>
-              <option value="€">€ Euro</option>
-            </select>
-          </div> */}
-
-          {/* Theme Toggle */}
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-600 dark:text-slate-400">
-              Appearance
-            </span>
-
-            <button
-              onClick={() =>
-                savePreferences({ dark_mode: !darkMode })
-              }
-              className={`
-                relative w-12 h-7 rounded-full transition
-                border
-                ${darkMode
-                  ? "bg-slate-800 border-slate-600"
-                  : "bg-slate-300 border-slate-400"}
-              `}
-            >
-              <span
-                className={`
-                  absolute top-1 left-1 w-5 h-5 rounded-full transition-transform
-                  ${darkMode
-                    ? "bg-teal-400 translate-x-5"
-                    : "bg-white"}
-                `}
-              />
-            </button>
-          </div>
-
-          {loading && (
-            <p className="text-xs text-slate-400 mt-3">
-              Saving...
-            </p>
-          )}
+          <fieldset>
+            <legend className="mb-3 font-semibold">Appearance</legend>
+            <div className="grid grid-cols-2 gap-3 sm:max-w-80">
+              {[{ label: "Light", icon: <Sun size={17} aria-hidden="true" />, dark: false },
+                { label: "Dark", icon: <Moon size={17} aria-hidden="true" />, dark: true }]
+                .map(({ label, icon, dark }) => (
+                  <button key={label} type="button" aria-pressed={darkMode === dark} disabled={saving}
+                    onClick={() => { if (darkMode !== dark) changeDarkMode(dark); }}
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm ${
+                      darkMode === dark
+                        ? "border-teal-500 bg-teal-50 text-teal-700 dark:border-teal-400 dark:bg-teal-400/10 dark:text-teal-200"
+                        : "border-slate-200 bg-white/70 text-slate-600 hover:border-teal-400 dark:border-slate-700 dark:bg-slate-800/70"
+                    }`}>
+                    {icon}
+                    {label}
+                  </button>
+                ))}
+            </div>
+          </fieldset>
+          {saving && <p role="status" className="mt-3 text-xs text-slate-500">Saving appearance…</p>}
+          {appearanceError && <p role="alert" className="mt-3 text-sm text-red-600">{appearanceError}</p>}
         </Card>
       </FadeIn>
 

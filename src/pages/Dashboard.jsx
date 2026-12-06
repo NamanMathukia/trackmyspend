@@ -107,7 +107,7 @@ export default function Dashboard({ user }) {
               </span>
             </div>
 
-            <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+            <div className="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
               <motion.div
                 className={`h-full ${barColor} rounded-full`}
                 initial={{ width: 0 }}

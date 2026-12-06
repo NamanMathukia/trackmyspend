@@ -70,7 +70,7 @@ export default function QuickAddExpense({ user, open, onClose, onSaved }) {
             exit={{ scale: 0.9, opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center"
           >
-            <div className="bg-white rounded-xl shadow-lg p-5 w-80 space-y-4">
+            <div className="modal-surface bg-white rounded-xl shadow-lg p-5 w-80 space-y-4">
               <h2 className="font-semibold text-lg">Add Expense</h2>
 
               <input
@@ -90,7 +90,7 @@ export default function QuickAddExpense({ user, open, onClose, onSaved }) {
                     className={`px-3 py-1 rounded text-sm border ${
                       category === c.name
                         ? "bg-teal-500 text-white border-teal-500"
-                        : "bg-slate-50"
+                        : "bg-slate-50 dark:bg-slate-800"
                     }`}
                   >
                     {c.name}

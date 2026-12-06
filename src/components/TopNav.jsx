@@ -3,7 +3,7 @@ import AppNav from "./AppNav";
 
 export default function TopNav({ user }) {
   return (
-<header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-50">
+<header className="bg-white dark:bg-slate-950/85 dark:backdrop-blur border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50">
       <div className="max-w-6xl mx-auto flex items-center px-4 py-3">
 
         {/* Mobile Hamburger */}
@@ -16,7 +16,7 @@ export default function TopNav({ user }) {
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav className="hidden md:flex ml-4 lg:ml-8 items-center gap-3 lg:gap-6 text-sm font-medium text-slate-600">
+        <nav className="hidden md:flex ml-4 lg:ml-8 items-center gap-3 lg:gap-6 text-sm font-medium text-slate-600 dark:[&_a:hover]:text-teal-300">
           <Link to="/" className="hover:text-teal-600">Dashboard</Link>
           <Link to="/add" className="hover:text-teal-600">Add</Link>
           <Link to="/expenses" className="hover:text-teal-600">Expenses</Link>

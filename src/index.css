@@ -103,126 +103,89 @@ h2 {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* =====================================
-   DARK MODE ONLY (FINAL MERGED VERSION)
-===================================== */
+.app-shell {
+  background: #f8fafc;
+}
+
+:root {
+  --chart-axis: #475569;
+  --chart-grid: #cbd5e1;
+  --chart-tooltip: #ffffff;
+  --chart-text: #0f172a;
+  --chart-hover: #f1f5f9;
+}
 
 .dark {
   color-scheme: dark;
+  --night-canvas: #0b1220;
+  --night-surface: #141f32;
+  --night-input: #0e192a;
+  --night-border: #35465f;
+  --night-text: #edf3fc;
+  --night-muted: #aabbd2;
+  --night-accent: #5eead4;
+  --chart-axis: var(--night-muted);
+  --chart-grid: #35465f;
+  --chart-tooltip: #1a293f;
+  --chart-text: var(--night-text);
+  --chart-hover: #223249;
 }
 
-/* ===== Background ===== */
 .dark body {
-  background:
-    radial-gradient(circle at 20% 10%, rgba(20, 184, 166, 0.08), transparent 40%),
-    radial-gradient(circle at 80% 20%, rgba(14, 165, 233, 0.08), transparent 35%),
-    radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.08), transparent 40%),
-    linear-gradient(180deg, #020617 0%, #031926 100%);
-  color: #e5e7eb;
+  background: radial-gradient(ellipse at top, #15283b, transparent 36rem), var(--night-canvas);
+  color: var(--night-text);
 }
 
-/* ===== Cards ===== */
-.dark .card {
-  background: rgba(6, 24, 36, 0.92);
-  border: 1px solid rgba(20, 184, 166, 0.18);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+.dark .app-shell {
+  background: transparent;
 }
 
-/* ===== Inputs ===== */
-.dark input,
-.dark select,
-.dark textarea {
-  background-color: rgba(15, 23, 42, 0.9);
-  color: #e5e7eb;
-  border-color: rgba(148, 163, 184, 0.3);
+.dark .card,
+.dark .modal-surface {
+  background: var(--night-surface);
+  border: 1px solid var(--night-border);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 22%);
 }
 
-.dark input::placeholder,
-.dark textarea::placeholder {
-  color: #94a3b8;
+.dark :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+  background-color: var(--night-input);
+  border-color: var(--night-border);
+  color: var(--night-text);
 }
 
-.dark input:focus,
-.dark select:focus {
-  border-color: #2dd4bf;
-  box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.25);
+.dark :where(input, textarea)::placeholder {
+  color: var(--night-muted);
 }
 
-/* ===== Buttons ===== */
-.dark .primary,
-.dark button.primary,
-.dark button.bg-teal-500,
-.dark button.bg-teal-600,
-.dark button.bg-emerald-500 {
-  background: linear-gradient(135deg, #14b8a6, #06b6d4);
-  color: #ffffff;
-  box-shadow: 0 6px 18px rgba(20, 184, 166, 0.45);
+.dark :where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--night-accent);
+  outline-offset: 2px;
 }
 
-.dark button.primary:hover {
-  filter: brightness(1.05);
+.dark .primary {
+  background: var(--night-accent);
+  color: #102622;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 24%);
 }
 
-/* ===== Floating Action Button ===== */
-.dark .fab,
-.dark button.fixed {
-  background: linear-gradient(135deg, #14b8a6, #06b6d4);
-  color: #ffffff;
-  box-shadow: 0 12px 28px rgba(20, 184, 166, 0.6);
+.dark .primary:disabled {
+  opacity: 0.55;
 }
 
-/* ===== Non-primary buttons ===== */
-.dark button:not(.primary):not(.fab) {
-  background-color: rgba(15, 23, 42, 0.85);
-  color: #e5e7eb;
-  border-color: transparent;
+:where(.dark) :is(.text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400) {
+  color: var(--night-muted);
 }
 
-/* ===== Text ===== */
-.dark h1,
-.dark h2 {
-  color: #f8fafc;
+:where(.dark) :is(.text-teal-700, .text-teal-600) { color: var(--night-accent); }
+:where(.dark) .text-blue-600 { color: #93c5fd; }
+:where(.dark) .text-green-600 { color: #86efac; }
+:where(.dark) .text-red-600 { color: #fda4af; }
+
+:where(.dark) :is(.border-slate-200, .border-slate-300) {
+  border-color: var(--night-border);
 }
 
-.dark .text-slate-900 {
-  color: #f8fafc !important;
-}
-
-.dark .text-slate-700,
-.dark .text-slate-600,
-.dark .text-slate-500,
-.dark .text-slate-400 {
-  color: #94a3b8 !important;
-}
-
-/* ===== Links / Actions ===== */
-.dark .text-blue-600 {
-  color: #60a5fa !important;
-}
-
-.dark .text-red-600 {
-  color: #f87171 !important;
-}
-
-/* ===== Background utilities ===== */
-.dark .bg-white,
-.dark .bg-slate-50,
-.dark .bg-slate-100 {
-  background-color: rgba(15, 23, 42, 0.85) !important;
-}
-
-/* ===== Borders & dividers ===== */
-.dark .border-slate-200,
-.dark .border-slate-300,
-.dark .card hr,
-.dark .card .border-b {
-  border-color: rgba(148, 163, 184, 0.25) !important;
-}
-/* ===== Dark mode toggle visibility fix ===== */
-.dark .settings-toggle span {
-  background-color: #e5e7eb;
-}
-
-.dark .settings-toggle {
-  background-color: #334155;
+.dark .card :where(.border-b, hr),
+.dark .card .divide-y > :where(:not([hidden]) ~ :not([hidden])) {
+  border-color: var(--night-border);
 }

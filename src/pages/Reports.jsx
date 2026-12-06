@@ -33,6 +33,15 @@ const COLORS = [
   "#22c55e",
 ];
 
+const AXIS_TICK = { fontSize: 12, fill: "var(--chart-axis)" };
+const TOOLTIP_SURFACE = {
+  backgroundColor: "var(--chart-tooltip)",
+  border: "1px solid var(--chart-grid)",
+  borderRadius: 12,
+  color: "var(--chart-text)",
+};
+const TOOLTIP_TEXT = { color: "var(--chart-text)" };
+
 function sumExpenses(expenses, getKey, getValue = (expense) => Number(expense.amount)) {
   const totals = new Map();
   for (const expense of expenses) {
@@ -281,7 +290,7 @@ export default function Reports({ user }) {
                         />
                       ))}
                     </Pie>
-                    <Tooltip formatter={formatValue} />
+                    <Tooltip formatter={formatValue} contentStyle={TOOLTIP_SURFACE} itemStyle={TOOLTIP_TEXT} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -303,10 +312,11 @@ export default function Reports({ user }) {
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" tick={{ fontSize: 12 }} minTickGap={12} />
-                  <YAxis tick={{ fontSize: 12 }} allowDecimals={!isCountChart} />
-                  <Tooltip formatter={formatValue} />
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                  <XAxis dataKey="date" tick={AXIS_TICK} stroke="var(--chart-grid)" minTickGap={12} />
+                  <YAxis tick={AXIS_TICK} stroke="var(--chart-grid)" allowDecimals={!isCountChart} />
+                  <Tooltip formatter={formatValue} contentStyle={TOOLTIP_SURFACE} itemStyle={TOOLTIP_TEXT}
+                    cursor={{ fill: "var(--chart-hover)" }} />
                   <Bar dataKey="amount" name={isCountChart ? "Expenses" : "Amount"} fill="#14b8a6"
                     className="cursor-pointer" onClick={(_, index) => openPoint(index)} />
                 </BarChart>
@@ -316,10 +326,12 @@ export default function Reports({ user }) {
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} onClick={(state) => openPoint(state?.activeTooltipIndex)}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" hide={chart === "daily"} tickFormatter={(date) => date.slice(-2)} />
-                  <YAxis tick={{ fontSize: 12 }} />
-                  <Tooltip formatter={formatValue} />
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                  <XAxis dataKey="date" hide={chart === "daily"} tick={AXIS_TICK} stroke="var(--chart-grid)"
+                    tickFormatter={(date) => date.slice(-2)} />
+                  <YAxis tick={AXIS_TICK} stroke="var(--chart-grid)" />
+                  <Tooltip formatter={formatValue} contentStyle={TOOLTIP_SURFACE} itemStyle={TOOLTIP_TEXT}
+                    cursor={{ stroke: "var(--chart-axis)" }} />
                   <Line
                     type={chart === "cumulative" ? "stepAfter" : "monotone"}
                     dataKey="amount"

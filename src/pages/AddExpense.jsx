@@ -110,8 +110,8 @@ export default function AddExpense({ user }) {
                   onClick={() => setCategory(c.name)}
                   className={`px-3 py-1 rounded-full text-sm border transition ${
                     category === c.name
-                      ? "bg-teal-500 text-white border-teal-500"
-                      : "bg-slate-50 border-slate-200 hover:bg-slate-100"
+                      ? "bg-teal-500 text-white border-teal-500 dark:bg-teal-300 dark:text-slate-950"
+                      : "bg-slate-50 border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700"
                   }`}
                 >
                   {c.name}
@@ -123,7 +123,7 @@ export default function AddExpense({ user }) {
                 <button
                   type="button"
                   onClick={() => setShowAllCategories(!showAllCategories)}
-                  className="px-3 py-1 rounded-full text-sm border bg-white border-dashed border-slate-300 hover:bg-slate-50 text-slate-600"
+                  className="px-3 py-1 rounded-full text-sm border bg-white border-dashed border-slate-300 hover:bg-slate-50 text-slate-600 dark:bg-transparent dark:hover:bg-slate-800"
                 >
                   {showAllCategories ? "Show Less" : `+ ${categories.length - 6} More`}
                 </button>
