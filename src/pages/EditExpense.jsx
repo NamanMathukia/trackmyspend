@@ -14,6 +14,9 @@ export default function EditExpense({ user }) {
   const [category, setCategory] = useState("");
   const [date, setDate] = useState("");
   const [categories, setCategories] = useState([]);
+  const selectedCategory = categories.some((c) => c.name === category)
+    ? category
+    : "";
 
   useEffect(() => {
     if (user) {
@@ -40,7 +43,8 @@ export default function EditExpense({ user }) {
     const { data } = await supabase
       .from("categories")
       .select("name")
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .is("deleted_at", null);
 
     setCategories(data || []);
   }
@@ -83,10 +87,11 @@ export default function EditExpense({ user }) {
             <select
               className="w-full border border-slate-300 rounded-lg px-3 py-2
                          focus:ring-2 focus:ring-teal-500 outline-none"
-              value={category}
+              value={selectedCategory}
               onChange={(e) => setCategory(e.target.value)}
               required
             >
+              <option value="" disabled>Select a category</option>
               {categories.map((c) => (
                 <option key={c.name} value={c.name}>
                   {c.name}
