@@ -1,119 +1,80 @@
-# NotemySpend 💰
+# NotemySpend
 
-NotemySpend is a modern full-stack personal expense tracker built with React and Supabase.  
-It helps you track expenses, manage categories, set budgets, visualize reports, and personalize your experience with currency and dark mode.
+NotemySpend is a personal expense tracker built with React and Supabase. Sign in with Google, set an overall monthly budget, and start recording expenses. Category budgets, recurring expenses, and CSV tools are optional.
 
----
+## What you can do
 
-## 🚀 Features
+| Area | Features |
+| --- | --- |
+| Dashboard | See today's spending, this month's total and budget usage, and recent expenses. |
+| Expenses | Add and edit expenses, add optional notes, and undo a deletion briefly. Search by note or category and filter by date, category, and amount. |
+| Categories | Add, rename, and reorder categories. Add Expense and Edit Expense use the same saved order. A category used by an active expense cannot be deleted. |
+| Budget | Set an overall monthly budget and optional limits for individual categories. |
+| Reports | Select one of eight charts covering category totals, daily and monthly spending, monthly category spending, weekday spending, cumulative spending, monthly expense counts, and average expenses by month. Open the matching expenses from a chart. |
+| KPIs | Review a chart-free monthly summary of spending, budget usage, and expense activity. Compare the current month with the same period last month. |
+| Settings | Switch between Light and Dark, choose the default Reports chart and KPI period, export a CSV, and manage recurring monthly bills. |
 
-- Supabase Authentication
-- Add, Edit, Delete Expenses
-- Category Management
-- Monthly Budget Tracking
-- Interactive Reports (Pie & Line Charts)
-- Persistent Currency Preference
-- Persistent Dark Mode
-- Responsive Sidebar Navigation
-- Smooth UI Animations
-- Secure User-Specific Data (RLS)
+You can import a CSV from Expenses. The preview shows invalid rows and possible duplicates before you confirm. Use `Date` (YYYY-MM-DD), `Category`, and `Amount` columns, with an optional `Note` column. Import categories must already exist. Exports can cover a selected date range or all active expenses.
 
----
+Recurring payments are recorded manually when due. Recording a payment adds the expense and advances the schedule in a single database transaction.
 
-## 🛠 Tech Stack
+Appearance is saved to your Supabase account. Category order and the default Reports and KPI views are stored per account in the current browser.
 
-Frontend: React + Vite  
-Styling: Tailwind CSS  
-Backend: Supabase (PostgreSQL + Auth)  
-Charts: Recharts  
-Animations: Framer Motion  
+## Run locally
 
----
+Use Node.js 22.12 or later (or Node.js 20.19 through the end of the 20.x series), npm, and access to a Supabase project.
 
-## 📦 Installation
+```sh
+git clone https://github.com/NamanMathukia/trackmyspend.git
+cd trackmyspend
+npm install
+```
 
-Clone repository:
+Create a `.env` file in the repository root with your project's public client credentials. Keep the service-role key out of frontend environment variables.
 
-git clone https://github.com/your-username/notemyspend.git  
-cd notemyspend  
+```dotenv
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_ANON_KEY=your-public-anon-key
+```
 
-Install dependencies:
+Enable the Google provider in Supabase Auth, configure Google's OAuth callback to the Supabase project, and allow `http://localhost:5173` as a Supabase redirect URL. If Vite uses another port, allow that origin too. [Google sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
 
-npm install  
+```sh
+npm run dev
+```
 
-Create a `.env` file in project root:
+Open [localhost:5173](http://localhost:5173) or the URL printed by Vite.
 
-VITE_SUPABASE_URL=your_supabase_project_url  
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key  
+## Database setup
 
-Run development server:
+The application expects an existing Supabase core schema. The repository's SQL migrations extend that schema.
 
-npm run dev  
+| Core table | Columns the app uses |
+| --- | --- |
+| `expenses` | `id`, `user_id`, `amount`, `category`, `date`, `deleted_at` |
+| `categories` | `id`, `user_id`, `name`, `created_at`, `deleted_at` |
+| `budgets` | `id`, `user_id`, `monthly_budget`, `created_at` |
+| `user_preferences` | `id`, `user_id`, `currency`, `dark_mode` |
 
-Build for production:
+Enable row-level security on these core tables and scope authenticated access to each row's owner. The app expects one overall budget and at most one preferences row per account.
 
-npm run build  
+Apply the [SQL migrations](supabase/migrations) in filename order after the core tables exist.
 
----
+1. [Category deletion guard](supabase/migrations/20261206000000_guard_category_deletion.sql) enforces the active-expense check in PostgreSQL.
+2. [Optional expense tools](supabase/migrations/20261206000100_optional_expense_tools.sql) adds `expenses.note`, `category_budgets`, `recurring_expenses`, and the payment recording function. The two new tables include account-scoped row-level security policies.
 
-## 🗄 Supabase Database Tables
+If the migrations were applied through the Supabase SQL Editor, reconcile the migration history before applying them with the CLI.
 
-For an environment with the core tables below, apply the category deletion guard and optional expense tools SQL migrations in [supabase/migrations](supabase/migrations), in filename order. If the SQL was already run in the Supabase dashboard, reconcile the migration history before running it through the CLI.
+## Build and deployment
 
-The optional tools migration adds expense notes, account-scoped category budgets, and monthly recurring expenses. Recording a recurring payment adds an expense and advances the due date in a single database transaction.
+```sh
+npm run build
+npm run preview
+npm run lint
+```
 
-expenses  
-- id (uuid, primary key)  
-- user_id (uuid)  
-- amount (numeric)  
-- category (text)  
-- date (date)
+The production build outputs to `dist/`. The included `vercel.json` rewrites app routes to the React entry point so direct links work. Set the same two frontend environment variables in the deployment and allow the deployed origin in Supabase Auth.
 
-categories  
-- id (uuid, primary key)  
-- user_id (uuid)  
-- name (text)
+NotemySpend uses React, Vite, React Router, Tailwind CSS, Supabase Auth and PostgreSQL, Recharts, Framer Motion, and Lucide icons.
 
-budgets  
-- id (uuid, primary key)  
-- user_id (uuid)  
-- monthly_budget (numeric)
-
-user_preferences  
-- id (uuid, primary key)  
-- user_id (uuid)  
-- currency (text)  
-- dark_mode (boolean)
-
----
-
-## 🔐 Security
-
-- Row Level Security enabled  
-- Users can access only their own data  
-- Supabase Auth handles session management  
-
----
-
-## 📊 Reports
-
-- Category-wise expense breakdown (Pie Chart)  
-- Daily spending timeline (Line Chart)
-
----
-
-## ⚙️ Preferences
-
-- Change default currency  
-- Toggle dark mode  
-- Preferences stored in Supabase  
-
----
-
-## 👤 Author
-
-Naman Mathukia
-
----
-
-NotemySpend — Track smart. Spend smarter.
+Built by Naman Mathukia.
