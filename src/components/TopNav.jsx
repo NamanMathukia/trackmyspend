@@ -31,14 +31,20 @@ export default function TopNav({ user }) {
         {/* User Avatar */}
         <div className="ml-auto flex items-center gap-3">
           {user && (
-            <img
-              src={
-                user.user_metadata?.avatar_url ||
-                "https://ui-avatars.com/api/?name=User"
-              }
-              alt="avatar"
-              className="w-8 h-8 rounded-full"
-            />
+            <Link
+              to="/"
+              aria-label="Go to dashboard"
+              className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+            >
+              <img
+                src={
+                  user.user_metadata?.avatar_url ||
+                  "https://ui-avatars.com/api/?name=User"
+                }
+                alt=""
+                className="w-8 h-8 rounded-full"
+              />
+            </Link>
           )}
         </div>
       </div>
