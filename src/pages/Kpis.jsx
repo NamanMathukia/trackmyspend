@@ -4,6 +4,7 @@ import { supabase } from "../supabase";
 import Card from "../components/ui/Card";
 import SectionTitle from "../components/ui/SectionTitle";
 import useCurrency from "../hooks/useCurrency";
+import { readViewPreferences } from "../viewPreferences";
 
 const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const percentFormat = new Intl.NumberFormat(undefined, {
@@ -125,7 +126,11 @@ function MetricGroup({ title, metrics }) {
 export default function Kpis({ user }) {
   const today = dateKey(new Date());
   const currentMonth = today.slice(0, 7);
-  const [month, setMonth] = useState(currentMonth);
+  const [month, setMonth] = useState(() =>
+    readViewPreferences(user.id).kpiPeriod === "previous"
+      ? getPeriods(currentMonth, today).previousMonth.slice(0, 7)
+      : currentMonth
+  );
   const [result, setResult] = useState(null);
   const userId = user.id;
   const currency = useCurrency(user);

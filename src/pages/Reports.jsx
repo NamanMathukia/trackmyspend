@@ -5,6 +5,7 @@ import Card from "../components/ui/Card";
 import SectionTitle from "../components/ui/SectionTitle";
 import FadeIn from "../components/ui/FadeIn";
 import useCurrency from "../hooks/useCurrency";
+import { readViewPreferences, REPORT_CHARTS } from "../viewPreferences";
 
 import {
   PieChart,
@@ -29,17 +30,6 @@ const COLORS = [
   "#ec4899",
   "#22c55e",
 ];
-
-const CHARTS = {
-  category: "Spending by Category",
-  daily: "Daily Spending",
-  monthly: "Monthly Expenses",
-  monthlyCategory: "Monthly Spending by Category",
-  weekday: "Spending by Weekday",
-  cumulative: "Cumulative Spending by Month",
-  monthlyCount: "Monthly Expense Count",
-  monthlyAverage: "Average Expense by Month",
-};
 
 function sumExpenses(expenses, getKey, getValue = (expense) => Number(expense.amount)) {
   const totals = new Map();
@@ -76,7 +66,7 @@ const expenseDate = (expense) => expense.date;
 
 export default function Reports({ user }) {
   const [report, setReport] = useState(null);
-  const [chart, setChart] = useState("category");
+  const [chart, setChart] = useState(() => readViewPreferences(user?.id).reportChart);
   const [month, setMonth] = useState("");
   const userId = user?.id;
   const currency = useCurrency(user);
@@ -223,7 +213,7 @@ export default function Reports({ user }) {
                 value={chart}
                 onChange={(event) => setChart(event.target.value)}
               >
-                {Object.entries(CHARTS).map(([value, label]) => (
+                {Object.entries(REPORT_CHARTS).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
               </select>

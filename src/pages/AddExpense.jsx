@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase";
 import { useNavigate } from "react-router-dom";
+import { readViewPreferences } from "../viewPreferences";
 
 import Card from "../components/ui/Card";
 import SectionTitle from "../components/ui/SectionTitle";
@@ -17,28 +18,29 @@ export default function AddExpense({ user }) {
 
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [catLoading, setCatLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const pins = new Set(readViewPreferences(user.id).pinnedCategoryIds);
+  const orderedCategories = [
+    ...categories.filter(({ id }) => pins.has(String(id))),
+    ...categories.filter(({ id }) => !pins.has(String(id))),
+  ];
   const visibleCategories = showAllCategories
-  ? categories
-  : categories.slice(0, 6);
+    ? orderedCategories
+    : orderedCategories.slice(0, 6);
 
   // --- Load categories ---
   useEffect(() => {
     async function loadCategories() {
-      setCatLoading(true);
-
       const { data } = await supabase
         .from("categories")
-        .select("name")
+        .select("id,name")
         .eq("user_id", user.id)
         .is("deleted_at", null)
         .order("created_at", { ascending: false });
 
       setCategories(data || []);
-      setCatLoading(false);
     }
 
     loadCategories();
@@ -102,33 +104,12 @@ export default function AddExpense({ user }) {
               required
             />
 
-            {/* Quick category chips
-            <div className="flex flex-wrap gap-2">
-              {categories.slice(0, 6).map((c) => (
-                <button
-                  type="button"
-                  key={c.name}
-                  onClick={() => setCategory(c.name)}
-                  className={`px-3 py-1 rounded-full text-sm border transition ${
-                    category === c.name
-                      ? "bg-teal-500 text-white border-teal-500"
-                      : "bg-slate-50 border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  {c.name}
-                </button>
-              ))}
-
-              {catLoading && (
-                <p className="text-sm text-slate-400">Loading...</p>
-              )}
-            </div> */}
             {/* Quick category chips */}
             <div className="flex flex-wrap gap-2">
               {visibleCategories.map((c) => (
                 <button
                   type="button"
-                  key={c.name}
+                  key={c.id}
                   onClick={() => setCategory(c.name)}
                   className={`px-3 py-1 rounded-full text-sm border transition ${
                     category === c.name
