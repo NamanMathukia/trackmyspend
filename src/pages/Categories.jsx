@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { supabase } from "../supabase";
+import { orderCategories, readViewPreferences, saveViewPreferences } from "../viewPreferences";
 
 import Card from "../components/ui/Card";
 import SectionTitle from "../components/ui/SectionTitle";
@@ -17,17 +19,22 @@ export default function Categories({ user }) {
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [reordering, setReordering] = useState(false);
+  const [dropTarget, setDropTarget] = useState(null);
+  const [orderMessage, setOrderMessage] = useState("");
+  const drag = useRef(null);
+  const userId = user.id;
 
   const loadCategories = useCallback(async () => {
     const { data } = await supabase
       .from("categories")
       .select("*")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .is("deleted_at", null) // ✅ hide deleted
       .order("created_at", { ascending: false });
 
-    setCategories(data || []);
-  }, [user.id]);
+    setCategories(orderCategories(data ?? [], readViewPreferences(userId)));
+  }, [userId]);
 
   useEffect(() => {
     loadCategories();
@@ -60,7 +67,7 @@ export default function Categories({ user }) {
       .update({ deleted_at: null })
       .eq("id", undoTarget.id);
 
-    setCategories((prev) => [undoTarget, ...prev]);
+    setCategories((prev) => orderCategories([undoTarget, ...prev], readViewPreferences(userId)));
 
     setUndoTarget(null);
   }
@@ -129,6 +136,35 @@ export default function Categories({ user }) {
     }
   }
 
+  function moveCategory(from, to) {
+    if (from === to || from < 0 || to < 0 || to >= categories.length) return;
+    const updated = [...categories];
+    const [moved] = updated.splice(from, 1);
+    updated.splice(to, 0, moved);
+
+    try {
+      saveViewPreferences(userId, {
+        ...readViewPreferences(userId),
+        categoryOrder: updated.map(({ id }) => String(id)),
+        pinnedCategoryIds: [],
+      });
+      setCategories(updated);
+      setOrderMessage(`${moved.name} moved to position ${to + 1}.`);
+    } catch {
+      setOrderMessage("Couldn’t save the category order in this browser.");
+    }
+  }
+
+  function targetAt(event) {
+    return document.elementFromPoint(event.clientX, event.clientY)
+      ?.closest("[data-category-row]")?.dataset.categoryRow ?? null;
+  }
+
+  function clearDrag() {
+    drag.current = null;
+    setDropTarget(null);
+  }
+
   return (
     <div className="max-w-2xl mx-auto px-4 pt-6 pb-20 space-y-6">
 
@@ -164,13 +200,73 @@ export default function Categories({ user }) {
       {/* ==== Categories List ==== */}
       <FadeIn delay={0.1}>
         <Card>
+          {(reordering || categories.length > 1) && (
+            <div className="mb-3 flex justify-end">
+              <button type="button" aria-pressed={reordering}
+                className="rounded-lg px-2 py-1 text-sm font-medium text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/30"
+                onClick={() => {
+                  clearDrag();
+                  setOrderMessage("");
+                  setReordering(!reordering);
+                }}>
+                {reordering ? "Done" : "Reorder categories"}
+              </button>
+            </div>
+          )}
+          {reordering && (
+            <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
+              Drag with the handle or use the arrows. This order is saved in this browser for Add and Edit Expense.
+            </p>
+          )}
+          <p role="status" className={orderMessage.startsWith("Couldn’t") ? "mb-3 text-sm text-red-600" : "sr-only"}>
+            {orderMessage}
+          </p>
           <div className="space-y-3">
 
-            {categories.map((cat) => (
+            {categories.map((cat, index) => (
               <div
                 key={cat.id}
-                className="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2"
+                data-category-row={String(cat.id)}
+                className={`flex min-w-0 items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-800 ${
+                  dropTarget === String(cat.id) ? "ring-2 ring-teal-500" : ""
+                }`}
               >
+                {reordering ? (
+                  <>
+                    <span aria-hidden="true" className="touch-none select-none cursor-grab rounded-lg p-2 text-slate-500 active:cursor-grabbing"
+                      onPointerDown={(event) => {
+                        if (!event.isPrimary || event.button !== 0) return;
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        drag.current = { id: String(cat.id), pointer: event.pointerId };
+                        setDropTarget(String(cat.id));
+                      }}
+                      onPointerMove={(event) => {
+                        if (drag.current?.pointer === event.pointerId) setDropTarget(targetAt(event));
+                      }}
+                      onPointerUp={(event) => {
+                        if (drag.current?.pointer !== event.pointerId) return;
+                        const source = drag.current.id;
+                        const target = targetAt(event);
+                        clearDrag();
+                        moveCategory(categories.findIndex(({ id }) => String(id) === source),
+                          categories.findIndex(({ id }) => String(id) === target));
+                      }}
+                      onPointerCancel={clearDrag}
+                      onLostPointerCapture={clearDrag}>
+                      <GripVertical size={19} />
+                    </span>
+                    <span className="min-w-0 flex-1 break-words text-sm font-medium">{cat.name}</span>
+                    <div className="flex shrink-0 gap-1">
+                      <button type="button" aria-label={`Move ${cat.name} up`} disabled={index === 0}
+                        className="rounded-lg p-2 text-teal-600 hover:bg-teal-50 disabled:opacity-30 dark:hover:bg-teal-900/30"
+                        onClick={() => moveCategory(index, index - 1)}><ArrowUp size={16} /></button>
+                      <button type="button" aria-label={`Move ${cat.name} down`} disabled={index === categories.length - 1}
+                        className="rounded-lg p-2 text-teal-600 hover:bg-teal-50 disabled:opacity-30 dark:hover:bg-teal-900/30"
+                        onClick={() => moveCategory(index, index + 1)}><ArrowDown size={16} /></button>
+                    </div>
+                  </>
+                ) : (
+                  <>
                 {/* Left */}
                 {editingId === cat.id ? (
                   <input
@@ -217,6 +313,8 @@ export default function Categories({ user }) {
                   </button>
 
                 </div>
+                  </>
+                )}
               </div>
             ))}
 

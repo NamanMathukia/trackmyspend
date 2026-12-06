@@ -12,6 +12,7 @@ export const REPORT_CHARTS = {
 const defaults = {
   reportChart: "category",
   kpiPeriod: "current",
+  categoryOrder: [],
   pinnedCategoryIds: [],
 };
 
@@ -27,6 +28,9 @@ export function readViewPreferences(userId) {
         ? saved.reportChart
         : defaults.reportChart,
       kpiPeriod: saved?.kpiPeriod === "previous" ? "previous" : defaults.kpiPeriod,
+      categoryOrder: Array.isArray(saved?.categoryOrder)
+        ? saved.categoryOrder.map(String)
+        : defaults.categoryOrder,
       pinnedCategoryIds: Array.isArray(saved?.pinnedCategoryIds)
         ? saved.pinnedCategoryIds.map(String)
         : defaults.pinnedCategoryIds,
@@ -38,4 +42,13 @@ export function readViewPreferences(userId) {
 
 export function saveViewPreferences(userId, preferences) {
   localStorage.setItem(storageKey(userId), JSON.stringify(preferences));
+}
+
+export function orderCategories(categories, preferences) {
+  const { categoryOrder, pinnedCategoryIds } = preferences;
+  const ids = categoryOrder.length ? categoryOrder : pinnedCategoryIds;
+  const ranks = new Map(ids.map((id, index) => [id, categoryOrder.length ? index : 0]));
+  const unlisted = ids.length;
+  const rank = (id) => ranks.get(String(id)) ?? unlisted;
+  return [...categories].sort((first, second) => rank(first.id) - rank(second.id));
 }

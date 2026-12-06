@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase";
 import { useNavigate, useParams } from "react-router-dom";
+import { orderCategories, readViewPreferences } from "../viewPreferences";
 
 import Card from "../components/ui/Card";
 import SectionTitle from "../components/ui/SectionTitle";
@@ -29,8 +30,8 @@ export default function EditExpense({ user }) {
     Promise.all([
       supabase.from("expenses").select().eq("id", id).eq("user_id", userId)
         .is("deleted_at", null).abortSignal(signal).single(),
-      supabase.from("categories").select("name").eq("user_id", userId)
-        .is("deleted_at", null).abortSignal(signal),
+      supabase.from("categories").select("id,name").eq("user_id", userId)
+        .is("deleted_at", null).order("created_at", { ascending: false }).abortSignal(signal),
     ]).then(([expense, activeCategories]) => {
       if (signal.aborted) return;
       if (expense.error || activeCategories.error) {
@@ -42,7 +43,7 @@ export default function EditExpense({ user }) {
       setDate(expense.data.date);
       setNote(expense.data.note ?? "");
       setOriginalNote(expense.data.note ?? "");
-      setCategories(activeCategories.data);
+      setCategories(orderCategories(activeCategories.data, readViewPreferences(userId)));
     });
     return () => controller.abort();
   }, [id, userId]);
@@ -104,7 +105,7 @@ export default function EditExpense({ user }) {
             >
               <option value="" disabled>Select a category</option>
               {categories.map((c) => (
-                <option key={c.name} value={c.name}>
+                <option key={c.id} value={c.name}>
                   {c.name}
                 </option>
               ))}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase";
 import { useNavigate } from "react-router-dom";
-import { readViewPreferences } from "../viewPreferences";
+import { orderCategories, readViewPreferences } from "../viewPreferences";
 
 import Card from "../components/ui/Card";
 import SectionTitle from "../components/ui/SectionTitle";
@@ -22,14 +22,9 @@ export default function AddExpense({ user }) {
   const [error, setError] = useState("");
 
   const [showAllCategories, setShowAllCategories] = useState(false);
-  const pins = new Set(readViewPreferences(user.id).pinnedCategoryIds);
-  const orderedCategories = [
-    ...categories.filter(({ id }) => pins.has(String(id))),
-    ...categories.filter(({ id }) => !pins.has(String(id))),
-  ];
   const visibleCategories = showAllCategories
-    ? orderedCategories
-    : orderedCategories.slice(0, 6);
+    ? categories
+    : categories.slice(0, 6);
 
   // --- Load categories ---
   useEffect(() => {
@@ -41,7 +36,7 @@ export default function AddExpense({ user }) {
         .is("deleted_at", null)
         .order("created_at", { ascending: false });
 
-      setCategories(data || []);
+      setCategories(orderCategories(data ?? [], readViewPreferences(user.id)));
     }
 
     loadCategories();

@@ -15,8 +15,6 @@ export default function Settings({ user }) {
   const [loading, setLoading] = useState(false);
   const [viewPreferences, setViewPreferences] = useState(() => readViewPreferences(user.id));
   const [viewError, setViewError] = useState("");
-  const [categories, setCategories] = useState(null);
-  const [categoryError, setCategoryError] = useState(false);
   const [showRecurring, setShowRecurring] = useState(false);
   const userId = user.id;
 
@@ -40,28 +38,9 @@ export default function Settings({ user }) {
       document.documentElement.classList.toggle("dark", !!data?.dark_mode);
     }
 
-    async function loadCategories() {
-      const { data, error } = await supabase
-        .from("categories")
-        .select("id,name")
-        .eq("user_id", userId)
-        .is("deleted_at", null)
-        .order("name")
-        .abortSignal(signal);
-
-      if (signal.aborted) return;
-      setCategoryError(!!error);
-      setCategories(data ?? []);
-    }
-
     loadPreferences();
-    loadCategories();
     return () => controller.abort();
   }, [userId]);
-
-  const activePins = categories?.filter(({ id }) =>
-    viewPreferences.pinnedCategoryIds.includes(String(id))
-  ).map(({ id }) => String(id)) ?? [];
 
   function updateViewPreferences(changes) {
     const next = { ...viewPreferences, ...changes };
@@ -223,47 +202,6 @@ export default function Settings({ user }) {
               <option value="previous">Last month</option>
             </select>
           </label>
-        </Card>
-      </FadeIn>
-
-      <FadeIn delay={0.2}>
-        <Card>
-          <fieldset>
-            <legend className="font-semibold">Pinned categories</legend>
-            <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
-              Pin up to six categories to show first on Add Expense. Pins are saved in this browser.
-            </p>
-            {categoryError ? (
-              <p role="alert" className="text-sm text-red-600">Couldn’t load categories.</p>
-            ) : !categories ? (
-              <p role="status" className="text-sm">Loading categories…</p>
-            ) : categories.length === 0 ? (
-              <p className="text-sm">Add a category to start pinning.</p>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {categories.map(({ id, name }) => {
-                  const key = String(id);
-                  const pinned = activePins.includes(key);
-                  return (
-                    <label key={id} className="flex min-w-0 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={pinned}
-                        disabled={!pinned && activePins.length >= 6}
-                        onChange={() => updateViewPreferences({
-                          pinnedCategoryIds: pinned
-                            ? activePins.filter((id) => id !== key)
-                            : [...activePins, key],
-                        })}
-                        className="accent-teal-600"
-                      />
-                      <span className="break-words">{name}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-          </fieldset>
         </Card>
       </FadeIn>
 
