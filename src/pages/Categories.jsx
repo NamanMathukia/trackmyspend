@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../supabase";
 
 import Card from "../components/ui/Card";
@@ -14,14 +14,11 @@ export default function Categories({ user }) {
   const [editingValue, setEditingValue] = useState("");
 
   const [undoTarget, setUndoTarget] = useState(null);
-  const [showUndo, setShowUndo] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
-  useEffect(() => {
-    if (user) loadCategories();
-  }, [user]);
-
-  async function loadCategories() {
+  const loadCategories = useCallback(async () => {
     const { data } = await supabase
       .from("categories")
       .select("*")
@@ -30,7 +27,17 @@ export default function Categories({ user }) {
       .order("created_at", { ascending: false });
 
     setCategories(data || []);
-  }
+  }, [user.id]);
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
+
+  useEffect(() => {
+    if (!undoTarget) return;
+    const timeout = setTimeout(() => setUndoTarget(null), 5000);
+    return () => clearTimeout(timeout);
+  }, [undoTarget]);
 
   async function addCategory() {
     if (!newCat.trim()) return;
@@ -42,24 +49,6 @@ export default function Categories({ user }) {
 
     setNewCat("");
     loadCategories();
-  }
-
-  // ✅ SOFT DELETE
-  async function softDeleteCategory(category) {
-    setCategories((prev) => prev.filter((c) => c.id !== category.id));
-
-    setUndoTarget(category);
-    setShowUndo(true);
-
-    await supabase
-      .from("categories")
-      .update({ deleted_at: new Date().toISOString() })
-      .eq("id", category.id);
-
-    setTimeout(() => {
-      setShowUndo(false);
-      setUndoTarget(null);
-    }, 5000);
   }
 
   // ✅ UNDO DELETE
@@ -74,7 +63,6 @@ export default function Categories({ user }) {
     setCategories((prev) => [undoTarget, ...prev]);
 
     setUndoTarget(null);
-    setShowUndo(false);
   }
 
   async function saveEdit(id) {
@@ -91,31 +79,66 @@ export default function Categories({ user }) {
   }
 
   async function handleConfirmDelete() {
-  if (!confirmTarget) return;
+    if (!confirmTarget || deleting) return;
 
-  const category = confirmTarget;
-  setConfirmTarget(null);
+    const category = confirmTarget;
+    const inUseMessage = `“${category.name}” can’t be deleted because at least one active expense uses it.`;
+    setConfirmTarget(null);
+    setDeleting(true);
+    setDeleteError("");
 
-  setCategories((prev) => prev.filter((c) => c.id !== category.id));
+    try {
+      const { data: expenses, error: checkError } = await supabase
+        .from("expenses")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("category", category.name)
+        .is("deleted_at", null)
+        .limit(1);
 
-  setUndoTarget(category);
-  setShowUndo(true);
+      if (checkError) {
+        setDeleteError("Couldn’t verify whether this category is in use. Please try again.");
+        return;
+      }
+      if (expenses.length > 0) {
+        setDeleteError(inUseMessage);
+        return;
+      }
 
-  await supabase
-    .from("categories")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", category.id);
+      const { data: deleted, error } = await supabase
+        .from("categories")
+        .update({ deleted_at: new Date().toISOString() })
+        .eq("user_id", user.id)
+        .eq("id", category.id)
+        .eq("name", category.name)
+        .is("deleted_at", null)
+        .select("id")
+        .maybeSingle();
 
-  setTimeout(() => {
-    setShowUndo(false);
-    setUndoTarget(null);
-  }, 5000);
-}
+      if (error || !deleted) {
+        setDeleteError(error?.message === "category_in_use"
+          ? inUseMessage
+          : "Couldn’t delete this category. Please refresh the list and try again.");
+        return;
+      }
+
+      setCategories((prev) => prev.filter((c) => c.id !== category.id));
+      setUndoTarget(category);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <div className="max-w-2xl mx-auto px-4 pt-6 pb-20 space-y-6">
 
       <SectionTitle>Categories</SectionTitle>
+
+      {deleteError && (
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
+          {deleteError}
+        </p>
+      )}
 
       {/* ==== Add Category ==== */}
       <FadeIn>
@@ -183,8 +206,12 @@ export default function Categories({ user }) {
                   )}
 
                   <button
-                    onClick={() => setConfirmTarget(cat)}
-                    className="text-red-600 hover:underline"
+                    onClick={() => {
+                      setDeleteError("");
+                      setConfirmTarget(cat);
+                    }}
+                    disabled={deleting}
+                    className="text-red-600 hover:underline disabled:opacity-50"
                   >
                     Delete
                   </button>
@@ -204,7 +231,7 @@ export default function Categories({ user }) {
       </FadeIn>
 
       {/* ==== Undo Toast ==== */}
-      {showUndo && (
+      {undoTarget && (
         <UndoToast
           message="Category deleted"
           onUndo={undoDelete}
